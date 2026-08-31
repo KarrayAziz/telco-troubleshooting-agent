@@ -1,0 +1,21 @@
+# Environment
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Benchmark data - download separately
+data/
+devices_outputs/
+devices_outputs.zip
+
+# Logs/results
+*.log
+eval_results/
