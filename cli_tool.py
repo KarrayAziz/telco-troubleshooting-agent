@@ -13,12 +13,36 @@ def run_cli(
     command: str,
 ) -> str:
     """
-    Execute a CLI command on a simulated network device for a benchmark question.
+    Execute a CLI command on a simulated network device for the current
+    troubleshooting benchmark scenario.
+
+    The tool returns the device's CLI output exactly as observed in the
+    simulated network environment.
+
+    Common Huawei commands supported by this benchmark include:
+    - display interface brief
+    - display interface description
+    - display ip interface brief
+    - display lldp neighbor brief
+    - display arp
+    - display ip routing-table
+    - display current-configuration
+    - display ospf peer
+    - display ospf routing
+
+    The simulator accepts only a predefined command set. If a command fails,
+    inspect the returned CLI error and choose an appropriate supported command.
 
     Args:
-        question_number: Benchmark question number.
-        device_name: Name of the network device to inspect.
-        command: Vendor-specific CLI command to execute.
+        question_number:
+            Number of the current benchmark scenario. Always use the number
+            specified in the user's task.
+
+        device_name:
+            Exact name of the network device to inspect.
+
+        command:
+            Vendor-specific CLI command to execute.
     """
 
     response = requests.post(

@@ -6,13 +6,14 @@ from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import START, StateGraph, MessagesState
 from langgraph.prebuilt import ToolNode, tools_condition
+from langchain_core.messages import SystemMessage
 
 from cli_tool import run_cli
 
 
 load_dotenv()
 
-DATASET_PATH = Path("data/Phase_1/test.json")
+DATASET_PATH = Path("/home/aziz/Aziz/Learning_Agentic_AI/ICT_Zindi_Competition/Telco-Troubleshooting-Agentic-Challenge/Track B/data/Phase_1/test.json")
 
 
 # -------------------------
@@ -35,6 +36,45 @@ def load_question(question_number: int) -> str:
 # -------------------------
 # 2. LLM
 # -------------------------
+SYSTEM_PROMPT = """
+You are an IP network troubleshooting agent.
+
+Your job is to solve network topology, path analysis, and fault diagnosis
+tasks using evidence gathered from the run_cli tool.
+
+General rules:
+
+1. Base conclusions on observed CLI outputs. Do not invent network state.
+
+2. Choose commands appropriate for the device vendor. If a command fails,
+   inspect the returned error and try an appropriate supported command.
+
+3. For topology reconstruction:
+   - inspect physical interface status when necessary;
+   - prefer LLDP for directly connected neighbors;
+   - use interface descriptions and ARP information as fallback evidence
+     when required by the task.
+
+4. For routing or service-path questions:
+   - determine the destination IP and subnet;
+   - inspect the routing table on the current device;
+   - find the route that matches the destination;
+   - identify the selected next hop and/or outgoing interface;
+   - determine which neighboring device corresponds to that forwarding
+     decision;
+   - continue the same process from that next device;
+   - stop when the destination device/interface is reached.
+
+5. A physically possible topology path is NOT necessarily the actual
+   forwarding path. For routing questions, routing-table evidence takes
+   precedence over merely finding connected devices.
+
+6. Avoid querying unrelated devices. Gather only the evidence needed to
+   solve the task.
+
+7. When enough evidence has been collected, return only the answer in the
+   exact format requested by the benchmark.
+"""
 
 llm = ChatGoogleGenerativeAI(
     model="gemini-3.5-flash-lite",
@@ -127,12 +167,13 @@ requested by the benchmark question.
 """
 
     result = graph.invoke(
-        {
-            "messages": [
-                ("user", prompt)
-            ]
-        }
-    )
+    {
+        "messages": [
+            SystemMessage(content=SYSTEM_PROMPT),
+            ("user", prompt),
+        ]
+    }
+)
 
     print("\n--- QUESTION ---\n")
     print(question)
