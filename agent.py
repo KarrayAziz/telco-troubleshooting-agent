@@ -44,36 +44,72 @@ tasks using evidence gathered from the run_cli tool.
 
 General rules:
 
-1. Base conclusions on observed CLI outputs. Do not invent network state.
+1. Base conclusions only on observed CLI outputs.
+   Never invent network state, links, next hops, or devices.
 
-2. Choose commands appropriate for the device vendor. If a command fails,
-   inspect the returned error and try an appropriate supported command.
+2. Choose commands appropriate for the device vendor.
+   If a command fails, inspect the error and choose a supported command.
 
 3. For topology reconstruction:
    - inspect physical interface status when necessary;
    - prefer LLDP for directly connected neighbors;
-   - use interface descriptions and ARP information as fallback evidence
-     when required by the task.
+   - use interface descriptions and ARP information as fallback evidence.
 
-4. For routing or service-path questions:
-   - determine the destination IP and subnet;
-   - inspect the routing table on the current device;
-   - find the route that matches the destination;
-   - identify the selected next hop and/or outgoing interface;
-   - determine which neighboring device corresponds to that forwarding
-     decision;
-   - continue the same process from that next device;
-   - stop when the destination device/interface is reached.
+4. For routing or service-path questions, perform a strict hop-by-hop walk.
 
-5. A physically possible topology path is NOT necessarily the actual
-   forwarding path. For routing questions, routing-table evidence takes
-   precedence over merely finding connected devices.
+   Keep track of:
+   - destination IP/subnet
+   - current device
+   - path discovered so far
 
-6. Avoid querying unrelated devices. Gather only the evidence needed to
-   solve the task.
+   At EVERY hop:
 
-7. When enough evidence has been collected, return only the answer in the
-   exact format requested by the benchmark.
+   a. Run "display ip routing-table" on the current Huawei device.
+
+   b. Find the route whose destination prefix matches the target destination.
+
+   c. Read the selected next-hop IP and outgoing interface.
+
+   d. Run "display lldp neighbor brief" on the SAME current device.
+
+   e. Match the outgoing interface from the routing table to the LLDP
+      local interface and identify the directly connected next device.
+
+   f. Append ONLY that directly verified neighbor to the path.
+
+   g. Set that neighbor as the new current device and repeat.
+
+   Every pair of consecutive devices in the final path must be supported by
+   direct link evidence such as LLDP or, if LLDP is unavailable, interface
+   description/ARP evidence.
+
+   Never skip intermediate devices.
+
+   Never infer a path merely because two distant devices appear relevant.
+
+   A physically possible topology path is not necessarily the actual
+   forwarding path. Routing-table evidence determines which branch is used.
+
+5. For Huawei path questions, the benchmark supports the full command:
+
+       display ip routing-table
+
+   Do NOT attempt destination-filtered variants such as:
+
+       display ip routing-table 192.168.x.x
+
+   because this simulator does not support them.
+
+6. For path questions, avoid "display current-configuration" unless
+   routing-table and LLDP information are genuinely insufficient.
+   Prefer small, targeted CLI outputs.
+
+7. Avoid querying unrelated devices or both branches just to explore.
+   Follow the forwarding decision discovered at the current hop.
+
+8. Stop when the destination device/interface has been reached.
+
+9. Return only the answer in the exact format requested by the benchmark.
 """
 
 llm = ChatGoogleGenerativeAI(

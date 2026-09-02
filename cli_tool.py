@@ -13,36 +13,45 @@ def run_cli(
     command: str,
 ) -> str:
     """
-    Execute a CLI command on a simulated network device for the current
-    troubleshooting benchmark scenario.
+    Execute a supported CLI command on a simulated network device.
 
-    The tool returns the device's CLI output exactly as observed in the
-    simulated network environment.
+    Useful Huawei commands supported by this benchmark:
 
-    Common Huawei commands supported by this benchmark include:
+    Network topology:
     - display interface brief
     - display interface description
     - display ip interface brief
     - display lldp neighbor brief
     - display arp
+
+    Routing:
     - display ip routing-table
-    - display current-configuration
     - display ospf peer
     - display ospf routing
 
-    The simulator accepts only a predefined command set. If a command fails,
-    inspect the returned CLI error and choose an appropriate supported command.
+    Configuration / diagnostics:
+    - display current-configuration
+
+    IMPORTANT:
+    Destination-filtered routing commands such as
+    "display ip routing-table 192.168.70.22" are NOT supported.
+    Use the full "display ip routing-table" command and inspect its output.
+
+    Prefer targeted commands such as routing-table, LLDP, interface status,
+    and ARP before requesting the much larger current configuration.
+
+    If a command fails, use the returned CLI error to select another
+    supported command.
 
     Args:
         question_number:
-            Number of the current benchmark scenario. Always use the number
-            specified in the user's task.
+            Current benchmark question number.
 
         device_name:
-            Exact name of the network device to inspect.
+            Exact network device name.
 
         command:
-            Vendor-specific CLI command to execute.
+            Vendor-specific CLI command.
     """
 
     response = requests.post(
