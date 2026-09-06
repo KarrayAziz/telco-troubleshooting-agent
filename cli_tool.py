@@ -2,6 +2,36 @@ import requests
 from langchain_core.tools import tool
 
 SERVER_URL = "http://127.0.0.1:7860/api/agent/execute"
+_CLI_CALLS = 0
+
+
+def reset_cli_call_count() -> None:
+    global _CLI_CALLS
+    _CLI_CALLS = 0
+
+
+def get_cli_call_count() -> int:
+    return _CLI_CALLS
+
+
+class CLIExecutionError(RuntimeError):
+    """A structured benchmark CLI failure."""
+
+    def __init__(
+        self,
+        status_code: int,
+        payload: object,
+        *,
+        question_number: int,
+        device_name: str,
+        command: str,
+    ) -> None:
+        super().__init__(f"CLI error ({status_code}): {payload}")
+        self.status_code = status_code
+        self.payload = payload
+        self.question_number = question_number
+        self.device_name = device_name
+        self.command = command
 
 
 def execute_cli(
@@ -11,6 +41,8 @@ def execute_cli(
 ) -> str:
     """Low-level client for the benchmark CLI server."""
 
+    global _CLI_CALLS
+    _CLI_CALLS += 1
     response = requests.post(
         SERVER_URL,
         json={
@@ -29,8 +61,12 @@ def execute_cli(
         )
 
     if response.status_code != 200:
-        raise RuntimeError(
-            f"CLI error ({response.status_code}): {data}"
+        raise CLIExecutionError(
+            response.status_code,
+            data,
+            question_number=question_number,
+            device_name=device_name,
+            command=command,
         )
 
     return data["result"]
@@ -54,8 +90,15 @@ def run_cli(
     - display current-configuration
     """
 
-    return execute_cli(
-        question_number,
-        device_name,
-        command,
-    )
+    try:
+        return execute_cli(
+            question_number,
+            device_name,
+            command,
+        )
+    except CLIExecutionError as exc:
+        return (
+            f"CLI_ERROR status={exc.status_code} "
+            f"device={device_name} command={command!r} "
+            f"payload={exc.payload}"
+        )
